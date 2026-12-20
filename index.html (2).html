@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#05141F">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="KIA 작업매뉴얼">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="KIA 작업매뉴얼">
+    <title>KIA WORK ARCHIVE - 차량 작업 영상 매뉴얼</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        /* 가로 스크롤바 숨김 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Safe Area 패딩 */
+        .safe-top { padding-top: env(safe-area-inset-top); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-neutral-900">
+
+    <!-- 상단 헤더 바 (좁은 화면에서도 글씨 꺾임/잘림 방지) -->
+    <header class="sticky top-0 z-30 bg-[#05141F] text-white border-b border-neutral-800 safe-top">
+        <div class="max-w-6xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+            <!-- 좌측: 브랜드 로고 -->
+            <button onclick="showModelSelectView()" class="flex items-center space-x-2.5 whitespace-nowrap shrink-0 text-left focus:outline-none">
+                <div class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center">
+                    <span class="font-black tracking-[0.2em] text-sm sm:text-base text-white">KIA</span>
+                </div>
+                <div class="h-5 w-[1px] bg-neutral-700 hidden sm:block"></div>
+                <div class="hidden sm:block">
+                    <div class="text-sm font-black tracking-wide leading-tight text-white">WORK ARCHIVE</div>
+                    <div class="text-[10px] text-neutral-400">기종별 표준 작업 영상 매뉴얼</div>
+                </div>
+            </button>
+
+            <!-- 우측: 액션 버튼 그룹 (모두 한 줄 유지) -->
+            <div class="flex items-center space-x-1.5 sm:space-x-2 whitespace-nowrap shrink-0">
+                <!-- 동기화 상태 표시 배지 -->
+                <span id="sync-status-badge" class="hidden md:inline-flex items-center px-2 py-1 rounded-lg text-[10px] font-bold bg-neutral-800 text-neutral-300 border border-neutral-700 whitespace-nowrap shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5"></span>로컬 모드
+                </span>
+
+                <!-- 앱 설치 버튼 -->
+                <button id="install-app-btn" onclick="openInstallModal()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors">
+                    <i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>앱 설치</span>
+                </button>
+
+                <!-- 기종 관리 (관리자 전용) -->
+                <button id="btn-manage-models" onclick="openModelManageModal()" class="hidden px-2.5 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-white text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors">
+                    <i data-lucide="car" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>기종 관리</span>
+                </button>
+
+                <!-- 작업 추가 (관리자 전용) -->
+                <button id="btn-add-task" onclick="openTaskModal()" class="hidden px-2.5 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-white text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors">
+                    <i data-lucide="folder-plus" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>작업 추가</span>
+                </button>
+
+                <!-- 영상 추가 (관리자 전용) -->
+                <button id="btn-add-video" onclick="openVideoModal()" class="hidden px-2.5 py-1.5 rounded-xl bg-white hover:bg-neutral-200 text-[#05141F] text-xs font-black inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors">
+                    <i data-lucide="video" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span>영상 추가</span>
+                </button>
+
+                <!-- 관리자 로그인/로그아웃 -->
+                <button id="admin-toggle-btn" onclick="handleAdminToggle()" class="px-2.5 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors">
+                    <i id="admin-icon" data-lucide="lock" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span id="admin-label">관리자</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- [화면 1] 기종 선택 화면 -->
+    <main id="model-select-view" class="flex-1 max-w-5xl w-full mx-auto px-4 py-8 sm:py-12">
+        <div class="text-center mb-8 sm:mb-10">
+            <span class="inline-block px-3 py-1 rounded-full bg-[#05141F] text-emerald-400 text-xs font-extrabold tracking-widest mb-3">KIA WORK ARCHIVE</span>
+            <h1 class="text-2xl sm:text-4xl font-black text-[#05141F] tracking-tight mb-2">작업할 차량 기종을 선택하세요</h1>
+            <p class="text-sm sm:text-base text-neutral-500">기종별 표준 작업 영상과 필수 암기 부품 명칭을 확인할 수 있습니다.</p>
+        </div>
+
+        <!-- 기종 카드 동적 그리드 -->
+        <div id="model-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6"></div>
+    </main>
+
+    <!-- [화면 2] 메인 작업장 화면 -->
+    <main id="workspace-view" class="hidden flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-5">
+        <!-- 상단 브레드크럼 & 빠른 기종 전환 토글 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-neutral-200 rounded-2xl p-3 sm:px-4 shadow-sm">
+            <div class="flex items-center space-x-1.5 text-xs sm:text-sm font-bold text-neutral-500 overflow-x-auto no-scrollbar whitespace-nowrap">
+                <button onclick="showModelSelectView()" class="hover:text-[#05141F] flex items-center gap-1">
+                    <i data-lucide="home" class="w-3.5 h-3.5"></i>기종 선택
+                </button>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-neutral-300"></i>
+                <span id="bc-model" class="text-[#05141F] font-black">SV</span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-neutral-300"></i>
+                <span id="bc-side" class="text-neutral-700">LH 작업</span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-neutral-300"></i>
+                <span id="bc-task" class="text-emerald-600 font-extrabold">매트투입</span>
+            </div>
+
+            <!-- 빠른 기종 전환 버튼 목록 -->
+            <div id="quick-model-toggle" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        </div>
+
+        <!-- 1단계: 작업 방향 선택 (LH vs RH) -->
+        <div class="grid grid-cols-2 gap-3">
+            <button id="side-btn-LH" onclick="selectSide('LH')" class="p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all flex items-center justify-between shadow-sm">
+                <div>
+                    <div class="text-[11px] font-bold opacity-75">STEP 1 · 왼쪽</div>
+                    <div class="text-base sm:text-lg font-black">LH 작업</div>
+                </div>
+                <span id="side-count-LH" class="px-2.5 py-1 rounded-full text-xs font-black">0개</span>
+            </button>
+            <button id="side-btn-RH" onclick="selectSide('RH')" class="p-3.5 sm:p-4 rounded-2xl border-2 text-left transition-all flex items-center justify-between shadow-sm">
+                <div>
+                    <div class="text-[11px] font-bold opacity-75">STEP 1 · 오른쪽</div>
+                    <div class="text-base sm:text-lg font-black">RH 작업</div>
+                </div>
+                <span id="side-count-RH" class="px-2.5 py-1 rounded-full text-xs font-black">0개</span>
+            </button>
+        </div>
+
+        <!-- 2단계: 작업 공정 탭 목록 -->
+        <section class="space-y-2">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-xs sm:text-sm font-black text-neutral-700 flex items-center gap-1.5">
+                    <i data-lucide="list-checks" class="w-4 h-4 text-[#05141F]"></i>
+                    <span>STEP 2 · 작업 공정 선택</span>
+                </h2>
+                <button id="btn-manage-tasks" onclick="openTaskManageModal()" class="hidden text-xs font-bold text-neutral-600 hover:text-[#05141F] flex items-center gap-1 px-2.5 py-1 rounded-lg bg-neutral-200/70 hover:bg-neutral-200">
+                    <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+                    <span>공정 순서/삭제</span>
+                </button>
+            </div>
+            <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        </section>
+
+        <!-- [신입·인턴 필수 암기] 핵심 부품 명칭 가이드 카드 -->
+        <section class="bg-[#05141F] text-white rounded-2xl p-4 sm:p-5 shadow-md">
+            <div class="flex items-start sm:items-center justify-between gap-2 mb-3">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-400 mb-0.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span>신입·인턴 필수 암기!</span>
+                    </div>
+                    <h3 class="text-sm sm:text-base font-black text-white">이 작업에 사용되는 부품 명칭</h3>
+                </div>
+                <button id="btn-edit-parts" onclick="openPartsModal()" class="hidden px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 whitespace-nowrap shrink-0 flex items-center gap-1">
+                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                    <span>부품 추가/수정</span>
+                </button>
+            </div>
+            <div id="parts-chips-container" class="flex flex-wrap gap-2"></div>
+        </section>
+
+        <!-- 작업 전(BEFORE) · 작업 후(AFTER) 비교 사진 카드 (기본 접힘 아코디언) -->
+        <section class="bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-sm">
+            <button onclick="toggleCompareAccordion()" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-neutral-50 transition-colors">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-neutral-100 flex items-center justify-center text-[#05141F]">
+                        <i data-lucide="columns-2" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-left">
+                        <div class="text-sm font-black text-[#05141F]">작업 전(BEFORE) · 작업 후(AFTER) 사진 비교</div>
+                        <div id="photo-count-badge" class="text-[11px] font-bold text-neutral-500">전 0장 · 후 0장</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 text-xs font-extrabold text-neutral-600">
+                    <span id="accordion-label">사진 펼쳐보기</span>
+                    <i id="accordion-icon" data-lucide="chevron-down" class="w-4 h-4 transition-transform"></i>
+                </div>
+            </button>
+
+            <div id="compare-accordion-body" class="hidden border-t border-neutral-200 p-4 bg-neutral-50">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- BEFORE -->
+                    <div class="bg-white rounded-2xl border border-neutral-200 p-3.5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-neutral-900 text-white text-xs font-black">BEFORE · 작업 전</span>
+                            <label id="btn-add-before-photo" class="hidden cursor-pointer px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-[#05141F] text-xs font-bold inline-flex items-center gap-1">
+                                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>+ 사진 추가
+                                <input type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event, 'before')">
+                            </label>
+                        </div>
+                        <div id="before-photos-grid" class="grid grid-cols-2 gap-2"></div>
+                    </div>
+                    <!-- AFTER -->
+                    <div class="bg-white rounded-2xl border border-neutral-200 p-3.5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500 text-white text-xs font-black">AFTER · 작업 후</span>
+                            <label id="btn-add-after-photo" class="hidden cursor-pointer px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold inline-flex items-center gap-1">
+                                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>+ 사진 추가
+                                <input type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event, 'after')">
+                            </label>
+                        </div>
+                        <div id="after-photos-grid" class="grid grid-cols-2 gap-2"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 검색창 & 영상 카드 그리드 -->
+        <section class="space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <h2 class="text-sm sm:text-base font-black text-[#05141F] flex items-center gap-1.5">
+                    <i data-lucide="play-circle" class="w-4 h-4 text-emerald-600"></i>
+                    <span id="video-section-title">등록된 작업 영상</span>
+                </h2>
+                <div class="relative w-full sm:w-72">
+                    <i data-lucide="search" class="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input id="video-search-input" type="text" oninput="renderVideos()" placeholder="영상 제목 또는 작업 내용 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-neutral-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#05141F]">
+                </div>
+            </div>
+            <div id="videos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+    </main>
+
+    <!-- 토스트 알림 -->
+    <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+        <div id="toast-msg" class="px-4 py-2.5 rounded-xl bg-[#05141F] text-white text-xs sm:text-sm font-bold shadow-2xl border border-neutral-700 whitespace-nowrap"></div>
+    </div>
+
+    <!-- [모달] 앱 설치 안내 -->
+    <div id="install-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-[#05141F]">스마트폰 앱으로 설치하기</h3>
+                <button onclick="closeModal('install-modal')" class="p-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <button id="native-install-btn" onclick="triggerNativeInstall()" class="hidden w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm shadow-lg">
+                원클릭 앱 설치하기
+            </button>
+            <div class="space-y-3 text-xs sm:text-sm text-neutral-700 bg-neutral-50 rounded-2xl p-4 border border-neutral-200">
+                <div>
+                    <div class="font-black text-[#05141F] mb-1">🍎 아이폰 (Safari)</div>
+                    <p>하단 가운데 <b>[공유 □↑]</b> 버튼 → <b>[홈 화면에 추가]</b> → <b>[추가]</b></p>
+                </div>
+                <div class="border-t border-neutral-200 pt-3">
+                    <div class="font-black text-[#05141F] mb-1">🤖 갤럭시 (Chrome · 삼성인터넷)</div>
+                    <p>우측 상단 <b>[⋮]</b> 메뉴 → <b>[홈 화면에 추가]</b> 또는 <b>[앱 설치]</b></p>
+                </div>
+            </div>
+            <button onclick="closeModal('install-modal')" class="w-full py-3 rounded-2xl bg-[#05141F] text-white font-bold text-sm">확인</button>
+        </div>
+    </div>
+
+    <!-- [모달] 관리자 로그인 -->
+    <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-[#05141F]">관리자 모드 로그인</h3>
+                <button onclick="closeModal('admin-login-modal')" class="p-1.5 rounded-lg bg-neutral-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <p class="text-xs text-neutral-500">기종·공정·부품·영상을 관리하려면 비밀번호를 입력하세요.</p>
+            <input id="admin-pw-input" type="password" inputmode="numeric" placeholder="비밀번호 (기본: 1234)" class="w-full px-4 py-3 rounded-xl border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#05141F]" onkeydown="if(event.key==='Enter') submitAdminLogin()">
+            <div class="flex gap-2">
+                <button onclick="closeModal('admin-login-modal')" class="flex-1 py-3 rounded-xl bg-neutral-100 text-neutral-700 font-bold text-sm">취소</button>
+                <button onclick="submitAdminLogin()" class="flex-1 py-3 rounded-xl bg-[#05141F] text-white font-bold text-sm">로그인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- [모달] 기종 관리 (추가/수정/삭제) -->
+    <div id="model-manage-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-[#05141F]">기종 관리 (추가 · 수정 · 삭제)</h3>
+                <button onclick="closeModal('model-manage-modal')" class="p-1.5 rounded-lg bg-neutral-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="model-manage-list" class="space-y-2"></div>
+            <div class="border-t border-neutral-200 pt-4 space-y-2.5">
+                <div class="text-xs font-black text-neutral-700">새 기종 추가</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <input id="new-model-code" type="text" placeholder="코드 (예: OV)" class="col-span-1 px-3 py-2 rounded-xl border border-neutral-300 text-sm uppercase">
+                    <input id="new-model-name" type="text" placeholder="설명 (예: EV9 생산 라인)" class="col-span-2 px-3 py-2 rounded-xl border border-neutral-300 text-sm">
+                </div>
+                <button onclick="addModel()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm">+ 새 기종 추가</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- [모달] 작업(공정) 추가 -->
+    <div id="task-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-[#05141F]">새 작업 공정 추가</h3>
+                <button onclick="closeModal('task-modal')" class="p-1.5 rounded-lg bg-neutral-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-bold text-neutral-600">공정 이름</label>
+                    <input id="new-task-name" type="text" placeholder="예: 콘솔 어셈블리 장착" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-neutral-300 text-sm">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-neutral-600">부품 명칭 (쉼표 또는 줄바꿈으로 구분)</label>
+                    <textarea id="new-task-parts" rows="3" placeholder="예: 볼트(4EA), 커버(1EA)" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-neutral-300 text-sm"></textarea>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeModal('task-modal')" class="flex-1 py-2.5 rounded-xl bg-neutral-100 font-bold text-sm">취소</button>
+                <button onclick="submitAddTask()" class="flex-1 py-2.5 rounded-xl bg-[#05141F] text-white font-bold text-sm">추가하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- [모달] 공정 순서/삭제 관리 -->
+    <div id="task-manage-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-[#05141F]">공정 순서 및 삭제 관리</h3>
+                <button onclick="closeModal('task-manage-modal')" class="p-1.5 rounded-lg bg-neutral-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="task-manage-list" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- [모달] 부품 명칭 편집 -->
+    <div id="parts-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-black text-[#05141F]">핵심 부품 명칭 추가/수정</h3>
+                <button onclick="closeModal('parts-modal')" class="p-1.5 rounded-lg bg-neutral-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <p class="text-xs text-neutral-500">쉼표(,) 또는 줄바꿈으로 부품을 구분해 입력하세요.</p>
+            <textarea id="edit-parts-textarea" rows="5" class="w-full px-3 py-2.5 rounded-xl border border-neutral-300 text-sm"></textarea>
+            <div class="flex gap-2">
+                <button onclick="closeModal('parts-modal')" class="flex-1 py-2.5 rounded-xl bg-neutral-100 font-bold text-sm">취소</button>
+                <button onclick="saveParts()" class="flex-1 py-2.5 rounded-xl bg-[#05141F] text-white font-bold text-sm">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- [모달] 영상 추가/수정 -->
+    <div id="video-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 id="video-modal-title" class="text-lg font-black text-[#05141F]">작업 영상 추가</h3>
+                <button onclick="closeModal('video-modal')" class="p-1.5 rounded-lg bg-neutral-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-bold text-neutral-600">영상 제목</label>
+                    <input id="vid-title" type="text" placeholder="예: SV 범퍼 작업영상" class="w-full mt-1 px-3 py-2.5 rounded-xl border border-neutral-300 text-sm">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-neutral-600">유튜브 링크 (Shorts / 일반 URL)</label>
+                    <input id="vid-url" type="url" placeholder="https://youtube.com/shorts/..." class="w-full mt-1 px-3 py-2.5 rounded-xl border border-neutral-300 text-sm">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-neutral-600">작업 내용 및 주의사항</label>
+                    <textarea id="vid-desc" rows="3" placeholder="작업 순서와 주의할 포인트를 적어주세요." class="w-full mt-1 px-3 py-2.5 rounded-xl border border-neutral-300 text-sm"></textarea>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeModal('video-modal')" class="flex-1 py-2.5 rounded-xl bg-neutral-100 font-bold text-sm">취소</button>
+                <button onclick="submitVideo()" class="flex-1 py-2.5 rounded-xl bg-[#05141F] text-white font-bold text-sm">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- [모달] 영상 플레이어 -->
+    <div id="player-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-[#05141F] text-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-neutral-800 flex flex-col max-h-[92vh]">
+            <div class="px-4 py-3 flex items-center justify-between border-b border-neutral-800">
+                <h3 id="player-title" class="text-sm sm:text-base font-black truncate pr-2">영상 제목</h3>
+                <button onclick="closePlayerModal()" class="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="player-media-container" class="w-full aspect-video bg-black flex items-center justify-center"></div>
+            <div class="p-4 sm:p-5 space-y-3 overflow-y-auto">
+                <p id="player-desc" class="text-xs sm:text-sm text-neutral-300 leading-relaxed whitespace-pre-line"></p>
+                <div id="player-parts" class="flex flex-wrap gap-1.5"></div>
+                <div id="player-admin-actions" class="hidden pt-3 border-t border-neutral-800 flex justify-end gap-2">
+                    <button onclick="editCurrentVideo()" class="px-3 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-xs font-bold">영상 수정</button>
+                    <button onclick="deleteCurrentVideo()" class="px-3 py-1.5 rounded-xl bg-red-600/90 hover:bg-red-600 text-xs font-bold">영상 삭제</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- [모달] 사진 전체화면 확대 -->
+    <div id="lightbox-modal" onclick="closeModal('lightbox-modal')" class="hidden fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4">
+        <img id="lightbox-img" src="" alt="확대 사진" class="max-w-full max-h-[90vh] rounded-2xl object-contain">
+    </div>
+
+    <!-- [모달] 커스텀 확인 모달 (confirm() 대체) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-center">
+            <h3 id="confirm-title" class="text-base font-black text-[#05141F]">확인</h3>
+            <p id="confirm-message" class="text-sm text-neutral-600"></p>
+            <div class="flex gap-2">
+                <button onclick="closeModal('confirm-modal')" class="flex-1 py-2.5 rounded-xl bg-neutral-100 text-neutral-700 font-bold text-sm">취소</button>
+                <button id="confirm-ok-btn" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-bold text-sm">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 1. 기본 기종/공정/영상 데이터 정의
+        const DEFAULT_MODELS = [
+            { code: 'SV', name: 'SV 라인 표준 작업 매뉴얼', desc: 'LH 16개 / RH 15개 공정 및 핵심 부품 가이드' },
+            { code: 'CT', name: 'CT 라인 표준 작업 매뉴얼', desc: 'LH 16개 / RH 15개 공정 및 핵심 부품 가이드' }
+        ];
+
+        const LH_BASE_TASKS = [
+            { name: '매트투입', parts: ['트렁크 핸들 그로멧(2EA)', 'C필러 플러그(2EA)'] },
+            { name: '램프 장착', parts: ['리어 콤비램프(1EA)', '너트(3EA)'] },
+            { name: '매트정리', parts: ['플로어 매트', '고정 클립'] },
+            { name: 'A필러', parts: ['A필러 트림(LH)', '체결 클립'] },
+            { name: 'ADAS', parts: ['ADAS 센서 모듈', '볼트(2EA)'] },
+            { name: '에어컨 파이프', parts: ['에어컨 파이프', '대쉬판넬쪽 체결(너트2, 볼트4EA)'] },
+            { name: '러기지트림', parts: ['러기지 사이드 트림(LH)', '화스너'] },
+            { name: '테일 게이트 가니쉬', parts: ['테일게이트 가니쉬', '클립'] },
+            { name: 'LH벨트 장착', parts: ['시트벨트(LH)', '볼트(2EA)'] },
+            { name: '리어스커프트림', parts: ['리어 스커프 트림(LH)'] },
+            { name: '리어 웨져', parts: ['리어 웨져 스트립(LH)'] },
+            { name: '와이퍼 모터', parts: ['와이퍼 모터', '볼트(3EA)'] },
+            { name: '백 웨져', parts: ['백 웨져 스트립'] },
+            { name: '프론트 웨져', parts: ['프론트 웨져 스트립(LH)'] },
+            { name: '선바이저 장착/냉매 모듈 체결', parts: ['선바이저(LH)', '냉매 모듈 체결 (볼트1EA + 너트 4EA)'] },
+            { name: '작업 시지표/라벨부착', parts: ['작업 지시표', '사양 라벨'] }
+        ];
+
+        const RH_BASE_TASKS = [
+            { name: '범퍼', parts: ['범퍼L/R', '화스너(1EA)', '타원피봇(1EA)', '사각 리테이너(1EA)', '콤비램프'] },
+            { name: '에바씰', parts: ['에바씰(1EA)'] },
+            { name: '냉매 모듈 안착', parts: ['냉매 모듈', '고정 너트'] },
+            { name: '매트정리', parts: ['플로어 매트(RH)'] },
+            { name: '트렁크 매트', parts: ['트렁크 매트(1EA)'] },
+            { name: 'A필러', parts: ['A필러 트림(RH)'] },
+            { name: '우퍼 투입', parts: ['우퍼 스피커', '볼트(3EA)'] },
+            { name: '러기지 트림', parts: ['러기지 사이드 트림(RH)'] },
+            { name: '충전구 와이어', parts: ['충전구 와이어링 하네스'] },
+            { name: 'RH벨트 장착', parts: ['시트벨트(RH)', '볼트(2EA)'] },
+            { name: '리어스커프 트림', parts: ['리어 스커프 트림(RH)'] },
+            { name: '리어 웨져', parts: ['리어 웨져 스트립(RH)'] },
+            { name: '프론트 웨져', parts: ['프론트 웨져 스트립(RH)'] },
+            { name: '후드 인슈레다', parts: ['후드 인슐레이터', '클립'] },
+            { name: '선바이저 장착/ 인렛 와이어링', parts: ['선바이저(RH)', '인렛 와이어링'] }
+        ];
+
+        function createBaseCategories(modelCode, side) {
+            const list = side === 'LH' ? LH_BASE_TASKS : RH_BASE_TASKS;
+            return list.map((item, idx) => ({
+                id: `${modelCode.toLowerCase()}_${side.toLowerCase()}_task_${idx + 1}`,
+                name: item.name,
+                parts: [...item.parts],
+                beforePhotos: [],
+                afterPhotos: []
+            }));
+        }
+
+        const DEFAULT_CATEGORIES_BY_MODEL = {
+            SV: { LH: createBaseCategories('SV', 'LH'), RH: createBaseCategories('SV', 'RH') },
+            CT: { LH: createBaseCategories('CT', 'LH'), RH: createBaseCategories('CT', 'RH') }
+        };
+
+        const DEFAULT_VIDEOS = [
+            {
+                id: 'default_sv_rh_bumper',
+                model: 'SV',
+                side: 'RH',
+                categoryId: 'sv_rh_task_1',
+                title: 'SV 범퍼 작업영상',
+                desc: 'SV 기종 RH 범퍼L/R, 화스너(1EA), 타원피봇(1EA), 사각 리테이너(1EA), 콤비램프 투입 표준 작업 영상입니다.',
+                type: 'url',
+                url: 'https://youtube.com/shorts/8FdJo6ZXKCQ',
+                date: '2026-12-05'
+            },
+            {
+                id: 'default_sv_lh_mat',
+                model: 'SV',
+                side: 'LH',
+                categoryId: 'sv_lh_task_1',
+                title: 'SV 매트 투입 작업영상',
+                desc: 'SV 기종 LH 매트투입 + 트렁크 핸들 그로멧(2EA) + C필러 플러그(2EA) 표준 작업 영상입니다.',
+                type: 'url',
+                url: 'https://youtube.com/shorts/psU_F_aXdmU',
+                date: '2026-12-05'
+            }
+        ];
+
+        // 2. 앱 인메모리 상태
+        let models = JSON.parse(JSON.stringify(DEFAULT_MODELS));
+        let categoriesByModel = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES_BY_MODEL));
+        let videos = JSON.parse(JSON.stringify(DEFAULT_VIDEOS));
+
+        let currentModel = 'SV';
+        let currentSide = 'LH';
+        let currentCategoryId = null;
+        let isAdmin = sessionStorage.getItem('kia_archive_admin') === '1';
+        let editingVideoId = null;
+        let activePlayerVideoId = null;
+        let deferredInstallPrompt = null;
+
+        // 클라우드 DB 변수
+        let db = null;
+        let authUser = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'kia-work-archive';
+
+        // 직접 발급받은 Firebase 설정 (GitHub Pages 등 단독 환경에서도 실시간 동기화 작동)
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyC7fDqrYl_ny1QxNx33RnZmtCxxnGvqEMU",
+            authDomain: "kia-work-archive.firebaseapp.com",
+            projectId: "kia-work-archive",
+            storageBucket: "kia-work-archive.firebasestorage.app",
+            messagingSenderId: "488865397199",
+            appId: "1:488865397199:web:df13b52652dfac99febaba"
+        };
+
+        // 3. 클라우드 초기화 (환경 변수 또는 기본 Firebase 설정으로 연결)
+        async function initCloudSync() {
+            const badge = document.getElementById('sync-status-badge');
+            const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+                ? JSON.parse(__firebase_config)
+                : DEFAULT_FIREBASE_CONFIG;
+            try {
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                authUser = auth.currentUser;
+                if (!authUser) return;
+
+                if (badge) {
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5"></span>실시간 동기화`;
+                }
+
+                const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'archiveState', 'main');
+                onSnapshot(stateDocRef, (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (Array.isArray(data.models) && data.models.length > 0) models = data.models;
+                        if (data.categoriesByModelJson) categoriesByModel = JSON.parse(data.categoriesByModelJson);
+                        if (Array.isArray(data.videos)) videos = data.videos;
+                        renderAll();
+                    }
+                }, (err) => {
+                    console.error('실시간 동기화 오류:', err);
+                });
+            } catch (e) {
+                console.warn('클라우드 연결 생략 (로컬 모드):', e.message);
+            }
+        }
+
+        async function persistState() {
+            if (!db || !authUser) return;
+            try {
+                const stateDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'archiveState', 'main');
+                await setDoc(stateDocRef, {
+                    models,
+                    categoriesByModelJson: JSON.stringify(categoriesByModel),
+                    videos,
+                    updatedAt: Date.now()
+                });
+            } catch (e) {
+                console.error('저장 오류:', e);
+                showToast('클라우드 저장 중 오류가 발생했습니다.');
+            }
+        }
+
+        // 4. 유틸리티 함수
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-msg').textContent = msg;
+            box.classList.remove('opacity-0');
+            setTimeout(() => box.classList.add('opacity-0'), 2200);
+        }
+
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+
+        function askConfirm(title, message, onOk) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const okBtn = document.getElementById('confirm-ok-btn');
+            okBtn.onclick = () => {
+                closeModal('confirm-modal');
+                onOk();
+            };
+            openModal('confirm-modal');
+        }
+
+        function extractYouTubeId(url) {
+            if (!url) return null;
+            const m = url.match(/(?:youtube\.com\/(?:shorts\/|watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+            return m ? m[1] : null;
+        }
+
+        function getCurrentCategories() {
+            if (!categoriesByModel[currentModel]) {
+                categoriesByModel[currentModel] = {
+                    LH: createBaseCategories(currentModel, 'LH'),
+                    RH: createBaseCategories(currentModel, 'RH')
+                };
+            }
+            return categoriesByModel[currentModel][currentSide] || [];
+        }
+
+        function getCurrentCategory() {
+            const list = getCurrentCategories();
+            if (!currentCategoryId || !list.some(c => c.id === currentCategoryId)) {
+                currentCategoryId = list[0]?.id || null;
+            }
+            return list.find(c => c.id === currentCategoryId) || null;
+        }
+
+        // 5. 화면 렌더링
+        function updateAdminUI() {
+            document.getElementById('admin-label').textContent = isAdmin ? '관리자 ON' : '관리자';
+            document.getElementById('admin-toggle-btn').className = isAdmin
+                ? 'px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 text-xs font-extrabold inline-flex items-center gap-1 whitespace-nowrap shrink-0'
+                : 'px-2.5 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-200 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0';
+
+            ['btn-manage-models', 'btn-add-task', 'btn-add-video', 'btn-manage-tasks', 'btn-edit-parts', 'btn-add-before-photo', 'btn-add-after-photo'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', !isAdmin);
+            });
+            lucide.createIcons();
+        }
+
+        function renderModelCards() {
+            const grid = document.getElementById('model-cards-grid');
+            grid.innerHTML = models.map(m => {
+                const totalVideos = videos.filter(v => v.model === m.code).length;
+                return `
+                    <button onclick="enterWorkspace('${m.code}')" class="group bg-white hover:bg-[#05141F] border-2 border-neutral-200 hover:border-[#05141F] rounded-3xl p-6 sm:p-8 text-left transition-all shadow-sm hover:shadow-xl">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-3.5 py-1.5 rounded-xl bg-[#05141F] group-hover:bg-emerald-500 text-white group-hover:text-[#05141F] font-black text-lg sm:text-xl tracking-wider transition-colors">${m.code}</span>
+                            <span class="px-3 py-1 rounded-full bg-neutral-100 group-hover:bg-white/15 text-neutral-700 group-hover:text-emerald-300 text-xs font-extrabold">영상 ${totalVideos}개</span>
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-black text-[#05141F] group-hover:text-white mb-1">${m.name || m.code + ' 라인'}</h2>
+                        <p class="text-xs sm:text-sm text-neutral-500 group-hover:text-neutral-300">${m.desc || '표준 작업 영상 및 부품 매뉴얼'}</p>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderQuickModelToggle() {
+            const wrap = document.getElementById('quick-model-toggle');
+            wrap.innerHTML = models.map(m => `
+                <button onclick="switchModel('${m.code}')" class="px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap shrink-0 transition-colors ${m.code === currentModel ? 'bg-[#05141F] text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'}">
+                    ${m.code} 기종
+                </button>
+            `).join('');
+        }
+
+        function renderSideButtons() {
+            ['LH', 'RH'].forEach(side => {
+                const count = videos.filter(v => v.model === currentModel && v.side === side).length;
+                const btn = document.getElementById(`side-btn-${side}`);
+                const badge = document.getElementById(`side-count-${side}`);
+                badge.textContent = `영상 ${count}개`;
+                if (side === currentSide) {
+                    btn.className = 'p-3.5 sm:p-4 rounded-2xl border-2 border-[#05141F] bg-[#05141F] text-white text-left transition-all flex items-center justify-between shadow-md';
+                    badge.className = 'px-2.5 py-1 rounded-full text-xs font-black bg-emerald-400 text-[#05141F]';
+                } else {
+                    btn.className = 'p-3.5 sm:p-4 rounded-2xl border-2 border-neutral-200 bg-white hover:border-neutral-400 text-[#05141F] text-left transition-all flex items-center justify-between shadow-sm';
+                    badge.className = 'px-2.5 py-1 rounded-full text-xs font-black bg-neutral-100 text-neutral-600';
+                }
+            });
+        }
+
+        function renderCategoryTabs() {
+            const tabs = document.getElementById('category-tabs');
+            const list = getCurrentCategories();
+            tabs.innerHTML = list.map((cat, idx) => {
+                const vCount = videos.filter(v => v.model === currentModel && v.side === currentSide && v.categoryId === cat.id).length;
+                const active = cat.id === currentCategoryId;
+                return `
+                    <button onclick="selectCategory('${cat.id}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-all border ${active ? 'bg-[#05141F] text-white border-[#05141F] shadow-sm' : 'bg-white text-neutral-700 border-neutral-200 hover:border-neutral-400'}">
+                        <span class="opacity-60 text-[11px]">${idx + 1}.</span>
+                        <span>${cat.name}</span>
+                        ${vCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-black ${active ? 'bg-emerald-400 text-[#05141F]' : 'bg-emerald-100 text-emerald-700'}">${vCount}</span>` : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderPartsAndPhotos() {
+            const cat = getCurrentCategory();
+            document.getElementById('bc-model').textContent = currentModel;
+            document.getElementById('bc-side').textContent = `${currentSide} 작업`;
+            document.getElementById('bc-task').textContent = cat ? cat.name : '공정 없음';
+
+            const partsWrap = document.getElementById('parts-chips-container');
+            if (!cat || !cat.parts || cat.parts.length === 0) {
+                partsWrap.innerHTML = `<span class="text-xs text-neutral-400">등록된 부품 명칭이 없습니다.</span>`;
+            } else {
+                partsWrap.innerHTML = cat.parts.map(p => `
+                    <span class="px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm font-bold text-white">${p}</span>
+                `).join('');
+            }
+
+            const beforeArr = cat?.beforePhotos || [];
+            const afterArr = cat?.afterPhotos || [];
+            document.getElementById('photo-count-badge').textContent = `전 ${beforeArr.length}장 · 후 ${afterArr.length}장`;
+
+            const renderPhotoList = (arr, kind) => {
+                if (arr.length === 0) {
+                    return `<div class="col-span-2 py-6 text-center text-xs text-neutral-400 bg-neutral-50 rounded-xl border border-dashed border-neutral-200">등록된 사진이 없습니다.</div>`;
+                }
+                return arr.map((src, i) => `
+                    <div class="relative rounded-xl overflow-hidden border border-neutral-200 aspect-square bg-neutral-100">
+                        <img src="${src}" onclick="openLightbox('${src}')" class="w-full h-full object-cover cursor-pointer" alt="${kind} ${i + 1}">
+                        <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/75 text-white text-[10px] font-black">#${i + 1}</span>
+                        ${isAdmin ? `<button onclick="deletePhoto('${kind}', ${i})" class="absolute top-1.5 right-1.5 p-1 rounded bg-red-600 text-white text-[10px] font-bold">삭제</button>` : ''}
+                    </div>
+                `).join('');
+            };
+
+            document.getElementById('before-photos-grid').innerHTML = renderPhotoList(beforeArr, 'before');
+            document.getElementById('after-photos-grid').innerHTML = renderPhotoList(afterArr, 'after');
+        }
+
+        window.renderVideos = () => {
+            const cat = getCurrentCategory();
+            const q = (document.getElementById('video-search-input').value || '').trim().toLowerCase();
+            const list = videos.filter(v =>
+                v.model === currentModel &&
+                v.side === currentSide &&
+                (!cat || v.categoryId === cat.id) &&
+                (!q || v.title.toLowerCase().includes(q) || (v.desc || '').toLowerCase().includes(q))
+            );
+
+            const grid = document.getElementById('videos-grid');
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-12 text-center bg-white border border-dashed border-neutral-300 rounded-2xl text-sm text-neutral-500">등록된 작업 영상이 없습니다.</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(v => {
+                const ytId = extractYouTubeId(v.url);
+                const thumb = ytId
+                    ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
+                    : `https://placehold.co/640x360/05141F/10b981?text=VIDEO`;
+                return `
+                    <div onclick="openPlayer('${v.id}')" class="group bg-white rounded-2xl overflow-hidden border border-neutral-200 hover:border-[#05141F] shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col">
+                        <div class="relative aspect-video bg-neutral-900 overflow-hidden">
+                            <img src="${thumb}" onerror="this.src='https://placehold.co/640x360/05141F/ffffff?text=KIA+VIDEO'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" alt="${v.title}">
+                            <div class="absolute inset-0 bg-black/25 flex items-center justify-center">
+                                <div class="w-12 h-12 rounded-full bg-white/90 text-[#05141F] flex items-center justify-center shadow-lg">
+                                    <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col">
+                            <h3 class="text-sm sm:text-base font-black text-[#05141F] mb-1 line-clamp-1">${v.title}</h3>
+                            <p class="text-xs text-neutral-500 line-clamp-2 flex-1">${v.desc || ''}</p>
+                            <div class="mt-3 pt-2 border-t border-neutral-100 flex items-center justify-between text-[11px] font-bold text-neutral-400">
+                                <span>${v.model} · ${v.side}</span>
+                                <span>${v.date || ''}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        };
+
+        function renderAll() {
+            updateAdminUI();
+            renderModelCards();
+            renderQuickModelToggle();
+            renderSideButtons();
+            renderCategoryTabs();
+            renderPartsAndPhotos();
+            renderVideos();
+        }
+
+        // 6. 네비게이션 및 액션 핸들러
+        window.showModelSelectView = () => {
+            document.getElementById('workspace-view').classList.add('hidden');
+            document.getElementById('model-select-view').classList.remove('hidden');
+            renderModelCards();
+        };
+
+        window.enterWorkspace = (modelCode) => {
+            currentModel = modelCode;
+            currentSide = 'LH';
+            currentCategoryId = null;
+            document.getElementById('model-select-view').classList.add('hidden');
+            document.getElementById('workspace-view').classList.remove('hidden');
+            renderAll();
+        };
+
+        window.switchModel = (modelCode) => {
+            currentModel = modelCode;
+            currentCategoryId = null;
+            renderAll();
+        };
+
+        window.selectSide = (side) => {
+            currentSide = side;
+            currentCategoryId = null;
+            renderAll();
+        };
+
+        window.selectCategory = (catId) => {
+            currentCategoryId = catId;
+            renderAll();
+        };
+
+        window.toggleCompareAccordion = () => {
+            const body = document.getElementById('compare-accordion-body');
+            const isHidden = body.classList.toggle('hidden');
+            document.getElementById('accordion-label').textContent = isHidden ? '사진 펼쳐보기' : '사진 접기';
+            document.getElementById('accordion-icon').style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        };
+
+        window.openLightbox = (src) => {
+            document.getElementById('lightbox-img').src = src;
+            openModal('lightbox-modal');
+        };
+
+        // 사진 압축 업로드
+        window.handlePhotoUpload = (event, kind) => {
+            const files = Array.from(event.target.files || []);
+            const cat = getCurrentCategory();
+            if (!cat || files.length === 0) return;
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const max = 800;
+                        let w = img.width, h = img.height;
+                        if (w > max || h > max) {
+                            if (w > h) { h = Math.round(h * max / w); w = max; }
+                            else { w = Math.round(w * max / h); h = max; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w; canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                        if (kind === 'before') cat.beforePhotos.push(dataUrl);
+                        else cat.afterPhotos.push(dataUrl);
+                        renderPartsAndPhotos();
+                        persistState();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+            showToast('사진이 추가되었습니다.');
+        };
+
+        window.deletePhoto = (kind, idx) => {
+            const cat = getCurrentCategory();
+            if (!cat) return;
+            if (kind === 'before') cat.beforePhotos.splice(idx, 1);
+            else cat.afterPhotos.splice(idx, 1);
+            renderPartsAndPhotos();
+            persistState();
+        };
+
+        // 관리자 인증
+        window.handleAdminToggle = () => {
+            if (isAdmin) {
+                isAdmin = false;
+                sessionStorage.removeItem('kia_archive_admin');
+                updateAdminUI();
+                renderPartsAndPhotos();
+                showToast('관리자 모드가 종료되었습니다.');
+            } else {
+                document.getElementById('admin-pw-input').value = '';
+                openModal('admin-login-modal');
+            }
+        };
+
+        window.submitAdminLogin = () => {
+            const pw = document.getElementById('admin-pw-input').value;
+            if (pw === '1234') {
+                isAdmin = true;
+                sessionStorage.setItem('kia_archive_admin', '1');
+                closeModal('admin-login-modal');
+                updateAdminUI();
+                renderPartsAndPhotos();
+                showToast('관리자 로그인 완료!');
+            } else {
+                showToast('비밀번호가 올바르지 않습니다.');
+            }
+        };
+
+        // 기종 관리 모달
+        window.openModelManageModal = () => {
+            const list = document.getElementById('model-manage-list');
+            list.innerHTML = models.map((m, idx) => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-neutral-50 border border-neutral-200 gap-2">
+                    <div class="flex-1 min-w-0">
+                        <div class="font-black text-sm text-[#05141F]">${m.code}</div>
+                        <div class="text-xs text-neutral-500 truncate">${m.name || ''}</div>
+                    </div>
+                    <button onclick="deleteModel(${idx})" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-bold shrink-0">삭제</button>
+                </div>
+            `).join('');
+            openModal('model-manage-modal');
+        };
+
+        window.addModel = () => {
+            const code = (document.getElementById('new-model-code').value || '').trim().toUpperCase();
+            const name = (document.getElementById('new-model-name').value || '').trim();
+            if (!code) return showToast('기종 코드를 입력하세요.');
+            if (models.some(m => m.code === code)) return showToast('이미 존재하는 기종입니다.');
+
+            models.push({ code, name: name || `${code} 라인 표준 작업 매뉴얼`, desc: 'LH 16개 / RH 15개 공정 및 핵심 부품 가이드' });
+            categoriesByModel[code] = {
+                LH: createBaseCategories(code, 'LH'),
+                RH: createBaseCategories(code, 'RH')
+            };
+            document.getElementById('new-model-code').value = '';
+            document.getElementById('new-model-name').value = '';
+            openModelManageModal();
+            renderAll();
+            persistState();
+            showToast(`[${code}] 기종이 추가되었습니다.`);
+        };
+
+        window.deleteModel = (idx) => {
+            if (models.length <= 1) return showToast('최소 1개 이상의 기종이 필요합니다.');
+            const target = models[idx];
+            askConfirm('기종 삭제', `[${target.code}] 기종을 정말 삭제할까요?`, () => {
+                models.splice(idx, 1);
+                if (currentModel === target.code) currentModel = models[0].code;
+                openModelManageModal();
+                renderAll();
+                persistState();
+                showToast(`[${target.code}] 기종이 삭제되었습니다.`);
+            });
+        };
+
+        // 공정 추가/편집/순서
+        window.openTaskModal = () => {
+            document.getElementById('new-task-name').value = '';
+            document.getElementById('new-task-parts').value = '';
+            openModal('task-modal');
+        };
+
+        window.submitAddTask = () => {
+            const name = document.getElementById('new-task-name').value.trim();
+            const rawParts = document.getElementById('new-task-parts').value;
+            if (!name) return showToast('공정 이름을 입력하세요.');
+            const parts = rawParts.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+            const list = getCurrentCategories();
+            const newId = `${currentModel.toLowerCase()}_${currentSide.toLowerCase()}_task_${Date.now()}`;
+            list.push({ id: newId, name, parts, beforePhotos: [], afterPhotos: [] });
+            currentCategoryId = newId;
+            closeModal('task-modal');
+            renderAll();
+            persistState();
+            showToast('새 공정이 추가되었습니다.');
+        };
+
+        window.openTaskManageModal = () => {
+            const list = getCurrentCategories();
+            const wrap = document.getElementById('task-manage-list');
+            wrap.innerHTML = list.map((c, idx) => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-neutral-50 border border-neutral-200 gap-2">
+                    <span class="text-xs sm:text-sm font-bold truncate">${idx + 1}. ${c.name}</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="moveTask(${idx}, -1)" class="px-2 py-1 rounded bg-white border text-xs">▲</button>
+                        <button onclick="moveTask(${idx}, 1)" class="px-2 py-1 rounded bg-white border text-xs">▼</button>
+                        <button onclick="deleteTask(${idx})" class="px-2 py-1 rounded bg-red-50 text-red-600 text-xs font-bold">삭제</button>
+                    </div>
+                </div>
+            `).join('');
+            openModal('task-manage-modal');
+        };
+
+        window.moveTask = (idx, dir) => {
+            const list = getCurrentCategories();
+            const next = idx + dir;
+            if (next < 0 || next >= list.length) return;
+            [list[idx], list[next]] = [list[next], list[idx]];
+            openTaskManageModal();
+            renderAll();
+            persistState();
+        };
+
+        window.deleteTask = (idx) => {
+            const list = getCurrentCategories();
+            if (list.length <= 1) return showToast('최소 1개의 공정은 남아 있어야 합니다.');
+            list.splice(idx, 1);
+            currentCategoryId = list[0]?.id || null;
+            openTaskManageModal();
+            renderAll();
+            persistState();
+        };
+
+        // 부품 명칭 편집
+        window.openPartsModal = () => {
+            const cat = getCurrentCategory();
+            if (!cat) return;
+            document.getElementById('edit-parts-textarea').value = (cat.parts || []).join(', ');
+            openModal('parts-modal');
+        };
+
+        window.saveParts = () => {
+            const cat = getCurrentCategory();
+            if (!cat) return;
+            cat.parts = document.getElementById('edit-parts-textarea').value
+                .split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+            closeModal('parts-modal');
+            renderPartsAndPhotos();
+            persistState();
+            showToast('부품 명칭이 저장되었습니다.');
+        };
+
+        // 영상 추가/수정/재생/삭제
+        window.openVideoModal = () => {
+            editingVideoId = null;
+            document.getElementById('video-modal-title').textContent = '작업 영상 추가';
+            document.getElementById('vid-title').value = '';
+            document.getElementById('vid-url').value = '';
+            document.getElementById('vid-desc').value = '';
+            openModal('video-modal');
+        };
+
+        window.submitVideo = () => {
+            const title = document.getElementById('vid-title').value.trim();
+            const url = document.getElementById('vid-url').value.trim();
+            const desc = document.getElementById('vid-desc').value.trim();
+            if (!title || !url) return showToast('제목과 영상 링크를 입력하세요.');
+
+            const cat = getCurrentCategory();
+            if (editingVideoId) {
+                const target = videos.find(v => v.id === editingVideoId);
+                if (target) { target.title = title; target.url = url; target.desc = desc; }
+            } else {
+                videos.unshift({
+                    id: `vid_${Date.now()}`,
+                    model: currentModel,
+                    side: currentSide,
+                    categoryId: cat ? cat.id : '',
+                    title, url, desc, type: 'url',
+                    date: new Date().toISOString().slice(0, 10)
+                });
+            }
+            closeModal('video-modal');
+            renderAll();
+            persistState();
+            showToast('영상이 저장되었습니다.');
+        };
+
+        window.openPlayer = (videoId) => {
+            const v = videos.find(item => item.id === videoId);
+            if (!v) return;
+            activePlayerVideoId = v.id;
+            document.getElementById('player-title').textContent = v.title;
+            document.getElementById('player-desc').textContent = v.desc || '';
+
+            const ytId = extractYouTubeId(v.url);
+            const media = document.getElementById('player-media-container');
+            if (ytId) {
+                media.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${ytId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            } else {
+                media.innerHTML = `<a href="${v.url}" target="_blank" class="px-5 py-3 rounded-xl bg-emerald-500 text-white font-black text-sm">외부 링크로 영상 열기</a>`;
+            }
+
+            const cat = getCurrentCategory();
+            document.getElementById('player-parts').innerHTML = (cat?.parts || []).map(p => `
+                <span class="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold text-emerald-300">${p}</span>
+            `).join('');
+
+            document.getElementById('player-admin-actions').classList.toggle('hidden', !isAdmin);
+            openModal('player-modal');
+        };
+
+        window.closePlayerModal = () => {
+            document.getElementById('player-media-container').innerHTML = '';
+            closeModal('player-modal');
+        };
+
+        window.editCurrentVideo = () => {
+            const v = videos.find(item => item.id === activePlayerVideoId);
+            if (!v) return;
+            closePlayerModal();
+            editingVideoId = v.id;
+            document.getElementById('video-modal-title').textContent = '작업 영상 수정';
+            document.getElementById('vid-title').value = v.title;
+            document.getElementById('vid-url').value = v.url;
+            document.getElementById('vid-desc').value = v.desc || '';
+            openModal('video-modal');
+        };
+
+        window.deleteCurrentVideo = () => {
+            const v = videos.find(item => item.id === activePlayerVideoId);
+            if (!v) return;
+            askConfirm('영상 삭제', `[${v.title}] 영상을 삭제할까요?`, () => {
+                videos = videos.filter(item => item.id !== v.id);
+                closePlayerModal();
+                renderAll();
+                persistState();
+                showToast('영상이 삭제되었습니다.');
+            });
+        };
+
+        // PWA 앱 설치 & 동적 아이콘/매니페스트 생성
+        window.openInstallModal = () => openModal('install-modal');
+        window.triggerNativeInstall = async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            document.getElementById('native-install-btn').classList.add('hidden');
+            closeModal('install-modal');
+        };
+
+        function setupPWA() {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+            if (isStandalone) {
+                document.getElementById('install-app-btn').classList.add('hidden');
+            }
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                document.getElementById('native-install-btn').classList.remove('hidden');
+            });
+
+            // 512x512 앱 아이콘 Canvas 생성
+            const canvas = document.createElement('canvas');
+            canvas.width = 512; canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#05141F';
+            ctx.fillRect(0, 0, 512, 512);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '900 130px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('KIA', 256, 250);
+            ctx.fillStyle = '#10b981';
+            ctx.font = '700 42px Inter, sans-serif';
+            ctx.fillText('WORK ARCHIVE', 256, 320);
+            const iconUrl = canvas.toDataURL('image/png');
+
+            const appleIcon = document.createElement('link');
+            appleIcon.rel = 'apple-touch-icon';
+            appleIcon.href = iconUrl;
+            document.head.appendChild(appleIcon);
+
+            const manifest = {
+                name: 'KIA WORK ARCHIVE',
+                short_name: 'KIA 매뉴얼',
+                start_url: '.',
+                display: 'standalone',
+                background_color: '#05141F',
+                theme_color: '#05141F',
+                icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png' }]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const manifestLink = document.createElement('link');
+            manifestLink.rel = 'manifest';
+            manifestLink.href = URL.createObjectURL(blob);
+            document.head.appendChild(manifestLink);
+        }
+
+        // 초기 실행
+        window.addEventListener('DOMContentLoaded', () => {
+            setupPWA();
+            renderAll();
+            lucide.createIcons();
+            initCloudSync();
+        });
+    </script>
+</body>
+</html>
