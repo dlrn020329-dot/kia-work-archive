@@ -32,7 +32,7 @@
 </head>
 <body class="min-h-screen flex flex-col text-neutral-900">
 
-    <!-- 상단 헤더 바 (좁은 화면에서도 글씨 꺾임/잘림 방지) -->
+    <!-- 상단 헤더 바 -->
     <header class="sticky top-0 z-30 bg-[#05141F] text-white border-b border-neutral-800 safe-top">
         <div class="max-w-6xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
             <!-- 좌측: 브랜드 로고 -->
@@ -47,7 +47,7 @@
                 </div>
             </button>
 
-            <!-- 우측: 액션 버튼 그룹 (모두 한 줄 유지) -->
+            <!-- 우측: 액션 버튼 그룹 -->
             <div class="flex items-center space-x-1.5 sm:space-x-2 whitespace-nowrap shrink-0">
                 <!-- 동기화 상태 표시 배지 -->
                 <span id="sync-status-badge" class="hidden md:inline-flex items-center px-2 py-1 rounded-lg text-[10px] font-bold bg-neutral-800 text-neutral-300 border border-neutral-700 whitespace-nowrap shrink-0">
@@ -293,7 +293,7 @@
         </div>
     </div>
 
-    <!-- [모달] 기종 관리 (추가/수정/삭제) -->
+    <!-- [모달] 기종 관리 -->
     <div id="model-manage-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
@@ -415,7 +415,7 @@
         <img id="lightbox-img" src="" alt="확대 사진" class="max-w-full max-h-[90vh] rounded-2xl object-contain">
     </div>
 
-    <!-- [모달] 커스텀 확인 모달 (confirm() 대체) -->
+    <!-- [모달] 커스텀 확인 모달 -->
     <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl text-center">
             <h3 id="confirm-title" class="text-base font-black text-[#05141F]">확인</h3>
@@ -449,51 +449,95 @@
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // 1. 기본 기종/공정/영상 데이터 정의
+        // 1. 기본 기종 정의
         const DEFAULT_MODELS = [
             { code: 'SV', name: 'SV 라인 표준 작업 매뉴얼', desc: 'LH 16개 / RH 15개 공정 및 핵심 부품 가이드' },
             { code: 'CT', name: 'CT 라인 표준 작업 매뉴얼', desc: 'LH 16개 / RH 15개 공정 및 핵심 부품 가이드' }
         ];
 
-        const LH_BASE_TASKS = [
-            { name: '매트투입', parts: ['트렁크 핸들 그로멧(2EA)', 'C필러 플러그(2EA)'] },
-            { name: '램프 장착', parts: ['리어 콤비램프(1EA)', '너트(3EA)'] },
-            { name: '매트정리', parts: ['플로어 매트', '고정 클립'] },
-            { name: 'A필러', parts: ['A필러 트림(LH)', '체결 클립'] },
-            { name: 'ADAS', parts: ['ADAS 센서 모듈', '볼트(2EA)'] },
-            { name: '에어컨 파이프', parts: ['에어컨 파이프', '대쉬판넬쪽 체결(너트2, 볼트4EA)'] },
-            { name: '러기지트림', parts: ['러기지 사이드 트림(LH)', '화스너'] },
-            { name: '테일 게이트 가니쉬', parts: ['테일게이트 가니쉬', '클립'] },
-            { name: 'LH벨트 장착', parts: ['시트벨트(LH)', '볼트(2EA)'] },
-            { name: '리어스커프트림', parts: ['리어 스커프 트림(LH)'] },
-            { name: '리어 웨져', parts: ['리어 웨져 스트립(LH)'] },
-            { name: '와이퍼 모터', parts: ['와이퍼 모터', '볼트(3EA)'] },
-            { name: '백 웨져', parts: ['백 웨져 스트립'] },
-            { name: '프론트 웨져', parts: ['프론트 웨져 스트립(LH)'] },
-            { name: '선바이저 장착/냉매 모듈 체결', parts: ['선바이저(LH)', '냉매 모듈 체결 (볼트1EA + 너트 4EA)'] },
-            { name: '작업 시지표/라벨부착', parts: ['작업 지시표', '사양 라벨'] }
+        // SV 실제 표준 작업표 (1000032004.jpg 기준)
+        const SV_LH_TASKS = [
+            { name: '매트투입', parts: ['매트투입', '트렁크 핸들 그로멧(2EA)', 'C필러 플러그(2EA)'] },
+            { name: '램프 가장착', parts: ['램프 가장착(L,R)', '원형 피봇 2EA', '백판넬 고무플러그 2EA'] },
+            { name: '매트정리', parts: ['매트정리', 'B필러 장착', 'C필라 가니쉬 장착'] },
+            { name: 'A필러', parts: ['A필러', '카울사이드 트림', '프론트 스커프 트림', '덕트커버 가장착'] },
+            { name: 'ADAS / 램프체결', parts: ['램프체결(LH 3 EA)', 'ADAS 투입 및 체결', '빌트인캠 체결'] },
+            { name: '에어컨 파이프', parts: ['에어컨 파이프', '대쉬판넬쪽 체결(너트2, 볼트4EA)', '선바이저 투입 L,R'] },
+            { name: '러기지트림', parts: ['러기지트림 장착', '러기지 램프 커넥터 체결'] },
+            { name: '테일 게이트 가니쉬', parts: ['테일 게이트 가니쉬 체결 및 커넥터 체결'] },
+            { name: 'LH 벨트 장착', parts: ['LH 벨트 종류 장착', 'RR 도어스텝', '리어 오버슬램', 'LH 테일게이트 상단 그로멧 (1EA)'] },
+            { name: '리어스커프 트림', parts: ['리어스커프 트림 장착', '사이드 가이드 범퍼 장착', '매연플러그'] },
+            { name: '리어 웨져', parts: ['리어 웨져', '힌지'] },
+            { name: '와이퍼 모터', parts: ['와이퍼 모터', '카울탑 에이프런 커버 탈착', '냉매모듈 커넥터 체결'] },
+            { name: '백 웨져', parts: ['백 웨져 장착'] },
+            { name: '프론트 웨져', parts: ['프론트 웨져', '프론트 도어 스텝', '덕트커버 체결'] },
+            { name: '선바이저/냉매 모듈 체결', parts: ['선바이저 장착', '냉매 모듈 체결 (볼트1EA + 너트 4EA)'] },
+            { name: '작업지시표/라벨부착', parts: ['작업지시표', '라벨류 부착'] }
         ];
 
-        const RH_BASE_TASKS = [
-            { name: '범퍼', parts: ['범퍼L/R', '화스너(1EA)', '타원피봇(1EA)', '사각 리테이너(1EA)', '콤비램프'] },
-            { name: '에바씰', parts: ['에바씰(1EA)'] },
-            { name: '냉매 모듈 안착', parts: ['냉매 모듈', '고정 너트'] },
-            { name: '매트정리', parts: ['플로어 매트(RH)'] },
-            { name: '트렁크 매트', parts: ['트렁크 매트(1EA)'] },
-            { name: 'A필러', parts: ['A필러 트림(RH)'] },
-            { name: '우퍼 투입', parts: ['우퍼 스피커', '볼트(3EA)'] },
-            { name: '러기지 트림', parts: ['러기지 사이드 트림(RH)'] },
-            { name: '충전구 와이어', parts: ['충전구 와이어링 하네스'] },
-            { name: 'RH벨트 장착', parts: ['시트벨트(RH)', '볼트(2EA)'] },
-            { name: '리어스커프 트림', parts: ['리어 스커프 트림(RH)'] },
-            { name: '리어 웨져', parts: ['리어 웨져 스트립(RH)'] },
-            { name: '프론트 웨져', parts: ['프론트 웨져 스트립(RH)'] },
-            { name: '후드 인슈레다', parts: ['후드 인슐레이터', '클립'] },
-            { name: '선바이저 장착/ 인렛 와이어링', parts: ['선바이저(RH)', '인렛 와이어링'] }
+        const SV_RH_TASKS = [
+            { name: '범퍼', parts: ['범퍼(L,R)', '화스너(1EA)', '타원피봇(2EA)', '사각 리테이너(3EA)', '콤비램프(L,R) 투입'] },
+            { name: '에바씰', parts: ['에바씰', '빌트인캠 가장착', '커넥터체결', '후드 오버슬램'] },
+            { name: '냉매 모듈 안착', parts: ['냉매 모듈을 차량에 안착', '에어컨 파이프 가장착', '냉매모듈 커넥터 정리'] },
+            { name: '매트정리', parts: ['매트정리', 'B필러 장착', 'C필라 가니쉬 장착'] },
+            { name: '트렁크 매트', parts: ['트렁크 매트', 'ADP/AMP 장착 및 체결', '스마트키 가장착', '트렁크 플러그 장착(2EA)'] },
+            { name: 'A필러', parts: ['A필러', '카울사이드 트림', '프론트 스커프 트림', '덕트커버 가장착'] },
+            { name: '우퍼 투입 / 램프체결', parts: ['램프체결(RH 3EA)', '우퍼 투입 및 체결 (3EA)', '피에조 부저'] },
+            { name: '충전구 와이어', parts: ['충전구 와이어 거치', '충전구 볼트 2EA'] },
+            { name: '러기지트림', parts: ['러기지트림 장착', '스마트키 체결'] },
+            { name: 'RH 벨트 장착', parts: ['RH 벨트 종류 장착', 'RR 도어스텝', '리어 오버슬램', 'RH 테일게이트 상단 그로멧 (1EA)'] },
+            { name: '리어스커프 트림', parts: ['리어스커프 트림 장착', '사이드 가이드 범퍼 장착', '매연플러그'] },
+            { name: '리어 웨져', parts: ['리어 웨져', '힌지'] },
+            { name: '프론트 웨져', parts: ['프론트 웨져', '덕트커버 체결', '프론트 도어스텝'] },
+            { name: '후드 인슈레다', parts: ['후드 인슈레다', '충전 케이블 하우징부 어스 너트(2)', '어스 볼트(1) 장착', '인렛 워터호스정리'] },
+            { name: '선바이저/인렛 와이어링', parts: ['선바이저 장착', '인렛 와이어링 너트(4EA)', '프론트 와셔 호스 장착'] }
+        ];
+
+        // CT 실제 표준 작업표 (1000032005.jpg 기준)
+        const CT_LH_TASKS = [
+            { name: '매트투입', parts: ['매트투입', '트렁크 핸들 그로멧 (2EA)'] },
+            { name: '램프 가장착', parts: ['램프 가장착(L,R)', '원형 피봇 2EA', '백판넬 고무플러그 2EA'] },
+            { name: '매트정리', parts: ['매트정리', 'B필러 장착', '휠하우스 트림'] },
+            { name: 'A필러', parts: ['A필러', '카울사이드 트림', '프론트 스커프 트림'] },
+            { name: 'ADAS / 램프체결', parts: ['램프체결(LH 2EA)', '시트랫치 투입 및 레버장착', 'ADAS 투입 및 체결', '강성볼트'] },
+            { name: '에어컨 파이프', parts: ['에어컨 파이프', '대쉬판넬쪽 체결(너트2, 볼트4EA)', '선바이저 투입 L,R'] },
+            { name: '러기지 장착', parts: ['러기지 장착', '러기지프론트클립 2EA', '러기지 램프 장착', '시트랫치 체결', '러기지 볼트 1EA'] },
+            { name: '파티션 어퍼트림', parts: ['파티션 어퍼트림', '러기지리어화스너 L/R(4EA)'] },
+            { name: '벨트 장착', parts: ['벨트 2EA', 'RR도어스텝', '파티션사이드 가장착', '리어 오버슬램', '리어쿠션러버', '리어시트플러그'] },
+            { name: '리어스커프 트림', parts: ['리어스커프 트림 장착', '파티션 체결 3or4 EA', '휠하우스 트림 스크류 2EA'] },
+            { name: '리어 웨져', parts: ['리어 웨져', '힌지'] },
+            { name: '와이퍼 모터', parts: ['와이퍼 모터', '카울탑 에이프런 커버 탈착', '냉매모듈 커넥터 체결'] },
+            { name: '백 웨져', parts: ['백 웨져 장착', '매연플러그'] },
+            { name: '프론트 웨져', parts: ['프론트 웨져', '프론트 도어 스텝', '라이선스 램프'] },
+            { name: '선바이저/냉매 모듈 체결', parts: ['선바이저 장착', '냉매 모듈 체결 (볼트1EA + 너트 4EA)'] },
+            { name: '작업지시표/라벨부착', parts: ['작업지시표', '라벨류 부착'] }
+        ];
+
+        const CT_RH_TASKS = [
+            { name: '범퍼', parts: ['범퍼(L,R)', '화스너(1EA)', '타원피봇(1EA)', '사각 리테이너(1EA)', '콤비램프(L,R) 투입'] },
+            { name: '에바씰', parts: ['에바씰', '와이퍼모터 브라켓 가장착', '후드 오버슬램'] },
+            { name: '냉매 모듈 안착', parts: ['냉매 모듈을 차량에 안착', '에어컨 파이프 가장착', '냉매모듈 커넥터 정리', '와이퍼모터 브라켓 체결'] },
+            { name: '매트정리', parts: ['매트정리', 'B필러 장착', '휠하우스 트림'] },
+            { name: 'ADP/AMP 투입', parts: ['ADP/AMP 투입', '트렁크 플러그 장착(2EA)', '스마트키 가장착', '파워트렁크 유닛'] },
+            { name: 'A필러', parts: ['A필러', '카울사이드 트림', '프론트 스커프 트림'] },
+            { name: '램프체결 / ADP/AMP', parts: ['램프체결(RH 2EA)', '시트랫치 투입 및 레버장착', '강성볼트', 'ADP/AMP 장착 및 체결', '피에조 부저'] },
+            { name: '러기지 장착', parts: ['러기지 장착', '러기지프론트클립 2EA', '시트랫치 체결', '스마트키 체결', '러기지 볼트 1EA'] },
+            { name: '충전 케이블 거치', parts: ['충전 케이블 거치', '충전케이블 볼트 1EA'] },
+            { name: '벨트 장착', parts: ['벨트 1EA', 'RR도어스텝', '파티션사이드(로워트림) 가장착', '리어 오버슬램', '리어쿠션러버', '리어시트플러그'] },
+            { name: '리어스커프 트림', parts: ['리어스커프 트림 장착', '파티션 체결 4or5 EA', '휠하우스 트림 스크류 2EA'] },
+            { name: '리어 웨져', parts: ['리어 웨져', '힌지'] },
+            { name: '프론트 웨져', parts: ['프론트 웨져', '프론트 도어 스텝', '라이선스 램프'] },
+            { name: '후드 인슈레다', parts: ['후드 인슈레다', '충전 케이블 하우징부 어스 너트(2)', '어스 볼트(1) 장착', '후드 쿠션러버', '인렛 워터호스정리'] },
+            { name: '선바이저/인렛 와이어링', parts: ['선바이저 장착', '인렛 와이어링 너트(4EA)', '프론트 와셔 호스 장착'] }
         ];
 
         function createBaseCategories(modelCode, side) {
-            const list = side === 'LH' ? LH_BASE_TASKS : RH_BASE_TASKS;
+            let list = SV_LH_TASKS;
+            if (modelCode === 'SV' && side === 'RH') list = SV_RH_TASKS;
+            else if (modelCode === 'CT' && side === 'LH') list = CT_LH_TASKS;
+            else if (modelCode === 'CT' && side === 'RH') list = CT_RH_TASKS;
+            else if (side === 'RH') list = SV_RH_TASKS;
+
             return list.map((item, idx) => ({
                 id: `${modelCode.toLowerCase()}_${side.toLowerCase()}_task_${idx + 1}`,
                 name: item.name,
@@ -515,7 +559,7 @@
                 side: 'RH',
                 categoryId: 'sv_rh_task_1',
                 title: 'SV 범퍼 작업영상',
-                desc: 'SV 기종 RH 범퍼L/R, 화스너(1EA), 타원피봇(1EA), 사각 리테이너(1EA), 콤비램프 투입 표준 작업 영상입니다.',
+                desc: 'SV 기종 RH 범퍼L + 화스너(1EA) + 타원피봇(2EA) + 사각 리테이너(3EA) + 콤비램프 L투입 표준 작업 영상입니다.',
                 type: 'url',
                 url: 'https://youtube.com/shorts/8FdJo6ZXKCQ',
                 date: '2026-12-05'
@@ -551,7 +595,7 @@
         let authUser = null;
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'kia-work-archive';
 
-        // 직접 발급받은 Firebase 설정 (GitHub Pages 등 단독 환경에서도 실시간 동기화 작동)
+        // Firebase 설정
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "AIzaSyC7fDqrYl_ny1QxNx33RnZmtCxxnGvqEMU",
             authDomain: "kia-work-archive.firebaseapp.com",
@@ -561,7 +605,7 @@
             appId: "1:488865397199:web:df13b52652dfac99febaba"
         };
 
-        // 3. 클라우드 초기화 (환경 변수 또는 기본 Firebase 설정으로 연결)
+        // 3. 클라우드 초기화
         async function initCloudSync() {
             const badge = document.getElementById('sync-status-badge');
             const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
@@ -965,7 +1009,7 @@
             }
         };
 
-        // 기종 관리 모달
+        // 공지사항 모달
         window.openNoticeModal = () => {
             document.getElementById('notice-textarea').value = noticeText || '';
             openModal('notice-modal');
@@ -983,6 +1027,7 @@
             document.getElementById('notice-textarea').value = '';
         };
 
+        // 기종 관리 모달
         window.openModelManageModal = () => {
             const list = document.getElementById('model-manage-list');
             list.innerHTML = models.map((m, idx) => `
@@ -1003,7 +1048,7 @@
             if (!code) return showToast('기종 코드를 입력하세요.');
             if (models.some(m => m.code === code)) return showToast('이미 존재하는 기종입니다.');
 
-            models.push({ code, name: name || `${code} 라인 표준 작업 매뉴얼`, desc: 'LH 16개 / RH 15개 공정 및 핵심 부품 가이드' });
+            models.push({ code, name: name || `${code} 라인 표준 작업 매뉴얼`, desc: 'LH 16개 / RH 16개 공정 및 핵심 부품 가이드' });
             categoriesByModel[code] = {
                 LH: createBaseCategories(code, 'LH'),
                 RH: createBaseCategories(code, 'RH')
