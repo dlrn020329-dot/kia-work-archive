@@ -938,60 +938,49 @@
             openModal('lightbox-modal');
         };
 
-        // 사진 압축 업로드
-        window.handlePhotoUpload = (event, kind) => {
+        // 사진 압축 업로드 (다중 선택 시 모든 사진 압축 완료 후 1회 일괄 저장)
+        window.handlePhotoUpload = async (event, kind) => {
             const files = Array.from(event.target.files || []);
             const cat = getCurrentCategory();
             if (!cat || files.length === 0) return;
 
-            files.forEach(file => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const max = 800;
-                        let w = img.width, h = img.height;
-                        if (w > max || h > max) {
-                            if (w > h) { h = Math.round(h * max / w); w = max; }
-                            else { w = Math.round(w * max / h); h = max; }
-                        }
-                        const canvas = document.createElement('canvas');
-                        canvas.width = w; canvas.height = h;
-                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-                        if (kind === 'before') cat.beforePhotos.push(dataUrl);
-                        else cat.afterPhotos.push(dataUrl);
-                        renderPartsAndPhotos();
-                        persistState();
-                    };
-                    img.src = e.target.result;
-                };
-                reader.readAsDataURL(file);
-            });
             event.target.value = '';
-            showToast('사진이 추가되었습니다.');
-        };
+            showToast(`사진 ${files.length}장 처리 중...`);
 
-        window.deletePhoto = (kind, idx) => {
-            const cat = getCurrentCategory();
-            if (!cat) return;
-            if (kind === 'before') cat.beforePhotos.splice(idx, 1);
-            else cat.afterPhotos.splice(idx, 1);
-            renderPartsAndPhotos();
-            persistState();
-        };
+            try {
+                const compressFile = (file) => new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onerror = () => reject(new Error('파일 읽기 실패'));
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onerror = () => reject(new Error('이미지 로드 실패'));
+                        img.onload = () => {
+                            const max = 640; // Firestore 1MB 문서 용량 제한 고려
+                            let w = img.width, h = img.height;
+                            if (w > max || h > max) {
+                                if (w > h) { h = Math.round(h * max / w); w = max; }
+                                else { w = Math.round(w * max / h); h = max; }
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w; canvas.height = h;
+                            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                            resolve(canvas.toDataURL('image/jpeg', 0.65));
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
 
-        // 관리자 인증
-        window.handleAdminToggle = () => {
-            if (isAdmin) {
-                isAdmin = false;
-                sessionStorage.removeItem('kia_archive_admin');
-                updateAdminUI();
+                const dataUrls = await Promise.all(files.map(compressFile));
+                if (kind === 'before') cat.beforePhotos.push(...dataUrls);
+                else cat.afterPhotos.push(...dataUrls);
+
                 renderPartsAndPhotos();
-                showToast('관리자 모드가 종료되었습니다.');
-            } else {
-                document.getElementById('admin-pw-input').value = '';
-                openModal('admin-login-modal');
+                await persistState();
+                showToast(`사진 ${dataUrls.length}장이 모두 추가되었습니다.`);
+            } catch (err) {
+                console.error('사진 업로드 오류:', err);
+                showToast('일부 사진 처리에 실패했습니다. 다시 시도해주세요.');
             }
         };
 
